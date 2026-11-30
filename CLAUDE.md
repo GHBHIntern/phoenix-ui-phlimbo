@@ -268,7 +268,7 @@ heartbeat.
   notice only reads as a fault.
 - **Annihilation is gated on the phUSD price.** Net value per unit is `2p − 1`, so the action is
   disabled at `p <= 0.50` and when the price is genuinely unknown on mainnet. Use the **raw**
-  `useBalancerPrice()` result for that decision — the repo's `?? 1.0` display clamp would turn a
+  `usePhusdPrice()` result for that decision — the repo's `?? 1.0` display clamp would turn a
   feed failure into an open gate. `stake` and `withdraw` are never gated this way: a user must
   always be able to exit.
 - **APY is story 083's.** The stablecoin rows render `apy: null` as an em dash. Never `0`.

@@ -10,11 +10,11 @@ import { useStableStakerPools, ANNIHILATE_PRICE_FLOOR } from './useStableStakerP
 // states only the chain values it actually cares about.
 //
 // The annihilate price gate is the reason this file exists. It must read the
-// RAW `useBalancerPrice()` result, never the repo's `?? 1.0` display clamp — a
+// RAW `usePhusdPrice()` result, never the repo's `?? 1.0` display clamp — a
 // clamp would turn a price-feed failure into an OPEN gate, which is exactly the
 // state that destroys user principal for no return. So the price is stubbed
-// here rather than exercised against Anvil, where the absent Balancer pool
-// always falls back to 1.0 and the disabled states are unreachable.
+// here rather than exercised against Anvil, where the price is pinned
+// to 1.0 and the disabled states are unreachable.
 // ---------------------------------------------------------------------------
 
 const STAKER = '0x00000000000000000000000000000000000000aa' as const;
@@ -71,7 +71,7 @@ vi.mock('../contexts/WalletBalancesContext', () => ({
 }));
 vi.mock('../contexts/PollingContext', () => ({ usePolling: () => ({ isPollingEnabled: true }) }));
 vi.mock('./useContractInteractions', () => ({ useTokenApproval: () => ({ approve: vi.fn() }) }));
-vi.mock('./useBalancerPrice', () => ({ useBalancerPrice: () => ({ price: rawPrice }) }));
+vi.mock('./usePhusdPrice', () => ({ usePhusdPrice: () => ({ price: rawPrice }) }));
 vi.mock('../utils/logger', () => ({
   log: { debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -269,7 +269,7 @@ describe('useStableStakerPools — reads', () => {
     expect(usdcRow().dataset.apy).toBe('null');
   });
 
-  it('falls back to p = 1 off mainnet, where there is no Balancer pool to read', () => {
+  it('falls back to p = 1 off mainnet, where the market price is not used', () => {
     chainId = 31337;
     rawPrice = null;
     render(<Harness />);
