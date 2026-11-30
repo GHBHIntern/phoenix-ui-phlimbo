@@ -1,0 +1,27 @@
+{
+  "Name": "phoenix-security-headers",
+  "Comment": "Phoenix app: no framing, no MIME sniffing, HTTPS only. See docs/SECURITY_HEADERS.md",
+  "SecurityHeadersConfig": {
+    "FrameOptions": {
+      "Override": true,
+      "FrameOption": "DENY"
+    },
+    "ContentSecurityPolicy": {
+      "Override": true,
+      "ContentSecurityPolicy": "frame-ancestors 'none'"
+    },
+    "ContentTypeOptions": {
+      "Override": true
+    },
+    "ReferrerPolicy": {
+      "Override": true,
+      "ReferrerPolicy": "strict-origin-when-cross-origin"
+    },
+    "StrictTransportSecurity": {
+      "Override": true,
+      "AccessControlMaxAgeSec": 31536000,
+      "IncludeSubdomains": false,
+      "Preload": false
+    }
+  }
+}

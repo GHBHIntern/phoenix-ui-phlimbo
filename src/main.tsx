@@ -10,23 +10,31 @@ import { ContractAddressProvider } from './contexts/ContractAddressContext'
 import { PollingProvider } from './contexts/PollingContext'
 import { WalletBalancesProvider } from './contexts/WalletBalancesContext'
 import App from './App'
+import { isFramed, renderFramedNotice } from './lib/frameGuard'
 
 const qc = new QueryClient()
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={qc}>
-        <RainbowKitProvider theme={darkTheme()}>
-          <ContractAddressProvider>
-            <WalletBalancesProvider>
-              <PollingProvider>
-                <App />
-              </PollingProvider>
-            </WalletBalancesProvider>
-          </ContractAddressProvider>
-        </RainbowKitProvider>
-      </QueryClientProvider>
-    </WagmiProvider>
-  </React.StrictMode>
-)
+const rootEl = document.getElementById('root')!
+
+// Never mount inside another site's frame (clickjacking). See src/lib/frameGuard.ts.
+if (isFramed()) {
+  renderFramedNotice(rootEl)
+} else {
+  ReactDOM.createRoot(rootEl).render(
+    <React.StrictMode>
+      <WagmiProvider config={wagmiConfig}>
+        <QueryClientProvider client={qc}>
+          <RainbowKitProvider theme={darkTheme()}>
+            <ContractAddressProvider>
+              <WalletBalancesProvider>
+                <PollingProvider>
+                  <App />
+                </PollingProvider>
+              </WalletBalancesProvider>
+            </ContractAddressProvider>
+          </RainbowKitProvider>
+        </QueryClientProvider>
+      </WagmiProvider>
+    </React.StrictMode>
+  )
+}
