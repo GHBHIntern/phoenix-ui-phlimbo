@@ -7,7 +7,7 @@ import {
   useWriteContract,
 } from 'wagmi';
 import { useQueryClient } from '@tanstack/react-query';
-import { erc20Abi, formatUnits, maxUint256, parseEventLogs, parseUnits, zeroAddress } from 'viem';
+import { erc20Abi, formatUnits, parseEventLogs, parseUnits, zeroAddress } from 'viem';
 import { antimatterAbi, antimatterBoosterAbi } from '@behodler/phase2-wagmi-hooks';
 import { useContractAddresses } from '../contexts/ContractAddressContext';
 import { usePolling } from '../contexts/PollingContext';
@@ -273,13 +273,14 @@ export function useForgeAnnihilateBoost(base: ForgeAnnihilateState): ForgeAnnihi
     );
   };
 
-  const approveFor = async (token: `0x${string}` | undefined, label: string, action: BoostPendingAction) => {
-    if (!wallet || !booster || !token) return;
+  // `value` is exactly what the boosted annihilation pulls, never an unlimited allowance.
+  const approveFor = async (token: `0x${string}` | undefined, value: bigint, label: string, action: BoostPendingAction) => {
+    if (!wallet || !booster || !token || value === 0n) return;
     try {
       setPendingAction(action);
       setApproveLabel(label);
       addToast({ type: 'info', title: 'Confirm in Wallet', description: `Please confirm the ${label} approval in your wallet.`, duration: 30000 });
-      const hash = await approveToken(token, booster, maxUint256);
+      const hash = await approveToken(token, booster, value);
       setApproveHash(hash);
       submittedToast(hash);
     } catch (error) {
@@ -287,8 +288,8 @@ export function useForgeAnnihilateBoost(base: ForgeAnnihilateState): ForgeAnnihi
       setPendingAction(null);
     }
   };
-  const approveAntimatter = () => approveFor(antimatter, 'Antimatter', 'approveAntimatter');
-  const approveStable = () => approveFor(stableAddress, stable, 'approveStable');
+  const approveAntimatter = () => approveFor(antimatter, amountWei, 'Antimatter', 'approveAntimatter');
+  const approveStable = () => approveFor(stableAddress, stableAmount, stable, 'approveStable');
 
   const boostedAnnihilate = async () => {
     if (base.gateReason || !wallet || !booster || !stableAddress || amountWei === 0n) return;

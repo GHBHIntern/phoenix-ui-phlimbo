@@ -7,7 +7,7 @@ import {
   useWaitForTransactionReceipt,
   useWriteContract,
 } from 'wagmi';
-import { erc20Abi, formatUnits, maxUint256, parseUnits, zeroAddress } from 'viem';
+import { erc20Abi, formatUnits, parseUnits, zeroAddress } from 'viem';
 import { antimatterAbi, phusdStableMinterAbi } from '@behodler/phase2-wagmi-hooks';
 import { useContractAddresses } from '../contexts/ContractAddressContext';
 import { usePolling } from '../contexts/PollingContext';
@@ -208,11 +208,12 @@ export function useForgeAnnihilate(): ForgeAnnihilateState {
   };
 
   const approve = async () => {
-    if (!wallet || !antimatter || !stableAddress) return;
+    // Exactly the stablecoin this annihilation pulls, never an unlimited allowance.
+    if (!wallet || !antimatter || !stableAddress || stableRaw === 0n) return;
     try {
       setPendingAction('approve');
       addToast({ type: 'info', title: 'Confirm in Wallet', description: `Please confirm the ${stable} approval in your wallet.`, duration: 30000 });
-      const hash = await approveToken(stableAddress, antimatter, maxUint256);
+      const hash = await approveToken(stableAddress, antimatter, stableRaw);
       setApproveHash(hash);
       submittedToast(hash);
     } catch (error) {

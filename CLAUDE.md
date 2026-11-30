@@ -147,6 +147,21 @@ Uses wagmi v2 for Web3 interactions:
   `ContractAddresses` (`src/types/contracts.ts`); never hardcode an address.
 - `wagmi.config.ts` is a dead artifact of an abandoned local-codegen path. Do not run it.
 
+### Approvals are for the exact amount, never unlimited
+
+Every ERC20 approval the app sends is for the amount the next transaction spends.
+`useTokenApproval().approve(token, spender, amount)` has no default amount on purpose: do not
+add one back, and do not pass `maxUint256`. An unlimited allowance outlives the transaction and
+exposes the wallet's whole balance of that token to the spender contract.
+
+- Where the cost drifts upward between approval and spend (the Yield Funnel payment grows as
+  yield accrues), use `approvalWithHeadroom` from `src/lib/approvalAmount.ts`, not unlimited.
+- The Market tab is the one place a user can opt out: its review modal has an "exact amount"
+  tick-box that is on by default (`exactApprove: true` in `useUniMarket`).
+- An approve handler needs the amount, so hooks take it as an argument
+  (`approve(id, amount)`, `approve(amount)`). `needsApproval(amount)` already compares the
+  allowance to the entered amount, so a later, larger action simply asks for a new approval.
+
 ## Common Pitfalls
 
 1. **DO NOT** try to change deployment-staging to use `bondingCurve` - it uses `behodler3Tokenlaunch` by design

@@ -350,7 +350,7 @@ export default function AntimatterStakeTab() {
             onWithdraw={() => void stable.withdraw(p.id, form.wdAmt)}
             onAnnihilate={() => void stable.annihilate(p.id)}
             onClaim={() => void stable.claim(p.id)}
-            onApprove={() => void stable.approve(p.id)}
+            onApprove={() => void stable.approve(p.id, form.stakeAmt)}
           />
         );
       })}

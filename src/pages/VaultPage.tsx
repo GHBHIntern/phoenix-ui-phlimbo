@@ -7,7 +7,7 @@ import { getVaultTabs } from '../lib/vaultTabs';
 import { useToast } from '../components/ui/ToastProvider';
 import { useContractAddresses } from '../contexts/ContractAddressContext';
 import { NetworkType } from '../types/contracts';
-import { parseUnits, maxUint256 } from 'viem';
+import { parseUnits } from 'viem';
 import { phlimboV3Abi, phusdStableMinterAbi } from '@behodler/phase2-wagmi-hooks';
 import { useTokenBalance, useTokenAllowance, useTokenApproval } from '../hooks';
 import { useWalletBalances } from '../contexts/WalletBalancesContext';
@@ -361,11 +361,14 @@ export default function VaultPage() {
       if (!addresses?.Dola || !addresses?.PhusdStableMinter) {
         throw new Error('Contract addresses not loaded');
       }
-      // Approve unlimited amount for better UX (single approval)
+      if (mintAmountWei === 0n) {
+        throw new Error('Enter an amount to mint first');
+      }
+      // Approve exactly the amount being minted, never an unlimited allowance.
       return approve(
         addresses.Dola as `0x${string}`,
         addresses.PhusdStableMinter as `0x${string}`,
-        maxUint256
+        mintAmountWei
       );
     },
     {
@@ -417,11 +420,14 @@ export default function VaultPage() {
       if (!addresses?.USDC || !addresses?.PhusdStableMinter) {
         throw new Error('Contract addresses not loaded');
       }
-      // Approve unlimited amount for better UX (single approval)
+      if (mintAmountWei === 0n) {
+        throw new Error('Enter an amount to mint first');
+      }
+      // Approve exactly the amount being minted, never an unlimited allowance.
       return approve(
         addresses.USDC as `0x${string}`,
         addresses.PhusdStableMinter as `0x${string}`,
-        maxUint256
+        mintAmountWei
       );
     },
     {
@@ -473,11 +479,14 @@ export default function VaultPage() {
       if (!addresses?.USDe || !addresses?.PhusdStableMinter) {
         throw new Error('Contract addresses not loaded');
       }
-      // Approve unlimited amount for better UX (single approval)
+      if (mintAmountWei === 0n) {
+        throw new Error('Enter an amount to mint first');
+      }
+      // Approve exactly the amount being minted, never an unlimited allowance.
       return approve(
         addresses.USDe as `0x${string}`,
         addresses.PhusdStableMinter as `0x${string}`,
-        maxUint256
+        mintAmountWei
       );
     },
     {

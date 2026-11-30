@@ -240,7 +240,8 @@ const INITIAL_STATE: UniMarketState = {
   stepIdx: 0,
   pending: false,
   success: false,
-  exactApprove: false,
+  // Exact-amount approvals are the default; unlimited is the opt-out.
+  exactApprove: true,
   txHash: undefined,
   lastHash: undefined,
   rLp: '',

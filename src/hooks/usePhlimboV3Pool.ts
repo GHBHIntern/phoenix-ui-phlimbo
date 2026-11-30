@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   useAccount,
   useChainId,
   useWriteContract,
   useWaitForTransactionReceipt,
 } from 'wagmi';
-import { parseUnits, maxUint256 } from 'viem';
+import { parseUnits } from 'viem';
 import { phlimboV3Abi } from '@behodler/phase2-wagmi-hooks';
 import { useContractAddresses } from '../contexts/ContractAddressContext';
 import { useToast } from '../components/ui/ToastProvider';
@@ -84,7 +84,8 @@ export interface PhlimboV3Pool {
   stake: (amount: string) => Promise<void>;
   withdraw: (amount: string) => Promise<void>;
   claim: () => Promise<void>;
-  approve: () => Promise<void>;
+  /** Approves exactly `amount` (the stake about to be made), never an unlimited allowance. */
+  approve: (amount: string) => Promise<void>;
   /** Claim promo banked after a failed transfer. */
   claimUnclaimablePromo: (token: `0x${string}`) => Promise<void>;
   /** Claim stable banked after a failed transfer. */
@@ -228,12 +229,19 @@ export function usePhlimboV3Pool(isActive: boolean): PhlimboV3Pool {
     query: { enabled: !!bankHash },
   });
 
+  // Set by `approveAction` just before it executes the approval below.
+  const approveAmountRef = useRef(0n);
   const approvalTransaction = useApprovalTransaction(
     async () => {
       if (!addresses?.PhUSD || !phlimboV3) {
         throw new Error('Contract addresses not loaded');
       }
-      return approve(addresses.PhUSD as `0x${string}`, phlimboV3, maxUint256);
+      // Exactly the stake about to be made, never an unlimited allowance.
+      const amountWei = approveAmountRef.current;
+      if (amountWei === 0n) {
+        throw new Error('Enter an amount to stake first');
+      }
+      return approve(addresses.PhUSD as `0x${string}`, phlimboV3, amountWei);
     },
     {
       onSuccess: (hash) => {
@@ -284,12 +292,23 @@ export function usePhlimboV3Pool(isActive: boolean): PhlimboV3Pool {
     return true;
   };
 
-  const approveAction = async (): Promise<void> => {
+  const approveAction = async (amount: string): Promise<void> => {
     if (!ready()) return;
     if (!addresses?.PhUSD) {
       addToast({ type: 'error', title: 'Contract Not Ready', description: 'Please wait for contract addresses to load.' });
       return;
     }
+    let amountWei = 0n;
+    try {
+      amountWei = parseUnits(amount || '0', 18);
+    } catch {
+      amountWei = 0n;
+    }
+    if (amountWei === 0n) {
+      addToast({ type: 'error', title: 'Enter an Amount', description: 'Enter the phUSD amount to stake before approving.' });
+      return;
+    }
+    approveAmountRef.current = amountWei;
     setTxPending('approve');
     try {
       await approvalTransaction.execute();

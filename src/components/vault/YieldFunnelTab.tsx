@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { maxUint256, formatUnits } from 'viem';
+import { formatUnits } from 'viem';
+import { approvalWithHeadroom } from '../../lib/approvalAmount';
 import { stableYieldAccumulatorAbi } from '@behodler/phase2-wagmi-hooks';
 import ActionButton from '../ui/ActionButton';
 import ConfirmationDialog from '../ui/ConfirmationDialog';
@@ -19,6 +20,12 @@ import { log } from '../../utils/logger';
 // claims; 1000bps (10%) tolerates that drift and still blocks a front-runner
 // from leaving the user a fraction of the previewed yield.
 const CLAIM_FLOOR_TOLERANCE_BPS = 1000;
+
+// Headroom on the USDC approval above the quoted claim cost. The cost rises as
+// yield accrues between the approval and the claim, so an exact approval would
+// already be short by the time the claim is sent. 100bps (1%) covers that
+// drift while keeping the allowance bounded to this one claim.
+const CLAIM_APPROVAL_HEADROOM_BPS = 100;
 
 // `claim`'s `nftIndex` argument. The gate-free SYA (phStaging2 story 131) has
 // `nftMinter() == 0`, so the index is ignored and no claim NFT is burned.
@@ -132,11 +139,16 @@ export default function YieldFunnelTab({ isPaused = false }: YieldFunnelTabProps
       if (!addresses?.USDC || !addresses?.StableYieldAccumulator) {
         throw new Error('Contract addresses not loaded');
       }
-      // Approve unlimited amount for better UX
+      if (claimAmount === 0n) {
+        throw new Error('Nothing to claim yet');
+      }
+      // Approve this claim's cost only, never an unlimited allowance. The cost
+      // rises as yield accrues, so a little headroom keeps the claim that
+      // follows from failing on the difference.
       return approve(
         addresses.USDC as `0x${string}`,
         addresses.StableYieldAccumulator as `0x${string}`,
-        maxUint256
+        approvalWithHeadroom(claimAmount, CLAIM_APPROVAL_HEADROOM_BPS)
       );
     },
     {

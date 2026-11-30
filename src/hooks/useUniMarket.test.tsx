@@ -213,7 +213,7 @@ describe('useUniMarket — quotes, min-out and the write', () => {
 });
 
 describe('useUniMarket — step derivation from allowances', () => {
-  it('allowance below the amount adds an approve step to UniswapHelper; exactApprove approves the exact amount', async () => {
+  it('allowance below the amount adds an approve step to UniswapHelper; the exact amount is approved by default', async () => {
     allowanceByToken[USDC] = parseUnits('99', 6);
     render(<Harness />);
     typePay('100');
@@ -222,7 +222,7 @@ describe('useUniMarket — step derivation from allowances', () => {
     expect(m.steps[0].sub).toBe('USDC.approve(UniswapHelper)');
     expect(m.exactLabel).toBe('Approve exact amount only (100.00 USDC) instead of unlimited');
 
-    act(() => m.toggleExactApprove());
+    expect(m.exactApprove).toBe(true);
     await act(async () => {
       await m.advanceStep();
     });
@@ -232,10 +232,12 @@ describe('useUniMarket — step derivation from allowances', () => {
     expect(m.success).toBe(false);
   });
 
-  it('unlimited approval by default (maxUint256)', async () => {
+  it('unlimited approval only after the user opts out of exact (maxUint256)', async () => {
     render(<Harness />);
     typePay('100');
     act(() => m.startReview());
+    act(() => m.toggleExactApprove());
+    expect(m.exactApprove).toBe(false);
     await act(async () => {
       await m.advanceStep();
     });
@@ -282,7 +284,8 @@ describe('useUniMarket — step derivation from allowances', () => {
     await act(async () => {
       await m.advanceStep();
     });
-    expect(approve).toHaveBeenCalledWith(PAIR, HELPER, maxUint256);
+    expect(approve).toHaveBeenCalledWith(PAIR, HELPER, expect.any(BigInt));
+    expect(approve).not.toHaveBeenCalledWith(PAIR, HELPER, maxUint256);
   });
 });
 
@@ -341,7 +344,8 @@ describe('useUniMarket — Antimatter (AM)', () => {
         await m.advanceStep();
       });
     }
-    expect(approve).toHaveBeenCalledWith(PHUSD, HELPER, maxUint256);
+    expect(approve).toHaveBeenCalledWith(PHUSD, HELPER, expect.any(BigInt));
+    expect(approve).not.toHaveBeenCalledWith(PHUSD, HELPER, maxUint256);
     const call = writeContractAsync.mock.calls[0][0];
     expect(call.functionName).toBe('swapPhUSDToAM');
     expect(call.args.slice(0, 3)).toEqual([e18('100'), (e18('99') * 9950n) / 10000n, WALLET]);
@@ -376,7 +380,8 @@ describe('useUniMarket — Antimatter (AM)', () => {
         await m.advanceStep();
       });
     }
-    expect(approve).toHaveBeenCalledWith(AM, HELPER, maxUint256);
+    expect(approve).toHaveBeenCalledWith(AM, HELPER, expect.any(BigInt));
+    expect(approve).not.toHaveBeenCalledWith(AM, HELPER, maxUint256);
     expect(writeContractAsync.mock.calls[0][0].functionName).toBe('addLiquidityAMSUSDS');
     act(() => m.done());
 
@@ -392,7 +397,8 @@ describe('useUniMarket — Antimatter (AM)', () => {
     await act(async () => {
       await m.advanceStep();
     });
-    expect(approve).toHaveBeenCalledWith(AM_PAIR, HELPER, maxUint256);
+    expect(approve).toHaveBeenCalledWith(AM_PAIR, HELPER, expect.any(BigInt));
+    expect(approve).not.toHaveBeenCalledWith(AM_PAIR, HELPER, maxUint256);
   });
 });
 

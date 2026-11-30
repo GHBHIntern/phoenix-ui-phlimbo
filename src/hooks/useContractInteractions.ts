@@ -1,5 +1,5 @@
 import { useReadContract, useWriteContract } from 'wagmi'
-import { erc20Abi, maxUint256 } from 'viem'
+import { erc20Abi } from 'viem'
 import type { Address, Hash } from 'viem'
 
 /**
@@ -70,13 +70,14 @@ export function useTokenApproval() {
    *
    * @param tokenAddress - Address of the ERC20 token to approve
    * @param spenderAddress - Address of the contract/account to approve
-   * @param amount - Amount to approve (defaults to maxUint256 for unlimited approval)
+   * @param amount - Amount to approve. Required on purpose: pass the amount the next
+   *   transaction will spend, not an unlimited allowance (see src/lib/approvalAmount.ts)
    * @returns Promise that resolves to the transaction hash
    */
   const approve = async (
     tokenAddress: Address,
     spenderAddress: Address,
-    amount: bigint = maxUint256
+    amount: bigint
   ): Promise<Hash> => {
     const hash = await writeContractAsync({
       address: tokenAddress,

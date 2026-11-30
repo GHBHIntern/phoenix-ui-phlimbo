@@ -199,16 +199,16 @@ describe('useForgeAnnihilateBoost — approvals', () => {
     expect(short.current.needsStableApproval).toBe(true);
   });
 
-  it('approveAntimatter / approveStable max-approve to the booster', async () => {
+  it('approveAntimatter / approveStable approve exactly the entered amount to the booster, never unlimited', async () => {
     const { result } = renderHook(() => useForgeAnnihilateBoost(baseState()));
     await act(async () => {
       await result.current.approveAntimatter();
     });
-    expect(fns.approve).toHaveBeenLastCalledWith(ANTIMATTER, BOOSTER, maxUint256);
+    expect(fns.approve).toHaveBeenLastCalledWith(ANTIMATTER, BOOSTER, 10n * 10n ** 18n);
     await act(async () => {
       await result.current.approveStable();
     });
-    expect(fns.approve).toHaveBeenLastCalledWith(USDE, BOOSTER, maxUint256);
+    expect(fns.approve).toHaveBeenLastCalledWith(USDE, BOOSTER, 10n * 10n ** 18n);
   });
 });
 

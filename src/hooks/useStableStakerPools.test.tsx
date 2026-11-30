@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { zeroAddress } from 'viem';
 import { useStableStakerPools, ANNIHILATE_PRICE_FLOOR } from './useStableStakerPools';
 
@@ -70,7 +70,8 @@ vi.mock('../contexts/WalletBalancesContext', () => ({
   useWalletBalances: () => ({ refreshWalletBalances: vi.fn() }),
 }));
 vi.mock('../contexts/PollingContext', () => ({ usePolling: () => ({ isPollingEnabled: true }) }));
-vi.mock('./useContractInteractions', () => ({ useTokenApproval: () => ({ approve: vi.fn() }) }));
+const approveSpy = vi.hoisted(() => vi.fn());
+vi.mock('./useContractInteractions', () => ({ useTokenApproval: () => ({ approve: approveSpy }) }));
 vi.mock('./usePhusdPrice', () => ({ usePhusdPrice: () => ({ price: rawPrice }) }));
 vi.mock('../utils/logger', () => ({
   log: { debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() },
@@ -80,8 +81,11 @@ vi.mock('../utils/logger', () => ({
  * Renders the hook and exposes the USDC pool's decisions as data attributes,
  * which keeps the assertions free of a renderHook dependency.
  */
+let approvePool: ReturnType<typeof useStableStakerPools>['approve'];
+
 function Harness() {
-  const { pools, antimatterSymbol } = useStableStakerPools(true);
+  const { pools, antimatterSymbol, approve } = useStableStakerPools(true);
+  approvePool = approve;
   const usdc = pools[0];
   return (
     <div
@@ -343,5 +347,29 @@ describe('useStableStakerPools — the APY and the annihilate gate agree', () =>
     render(<Harness />);
     expect(Number(usdcRow().dataset.apy)).toBe(0);
     expect(usdcRow().dataset.annihilateReason).not.toBe('');
+  });
+});
+
+describe('useStableStakerPools — approvals', () => {
+  it('approves exactly the stake amount in the token\'s own decimals, never unlimited', async () => {
+    approveSpy.mockReset();
+    approveSpy.mockResolvedValue('0x' + '11'.repeat(32));
+    render(<Harness />);
+    await act(async () => {
+      await approvePool('usdc', '250.5');
+    });
+    expect(approveSpy).toHaveBeenCalledTimes(1);
+    expect(approveSpy.mock.calls[0][0].toLowerCase()).toBe(USDC_TOKEN);
+    expect(approveSpy.mock.calls[0][2]).toBe(250_500_000n);
+  });
+
+  it('sends no approval at all for an empty or zero amount', async () => {
+    approveSpy.mockReset();
+    render(<Harness />);
+    await act(async () => {
+      await approvePool('usdc', '');
+      await approvePool('usdc', '0');
+    });
+    expect(approveSpy).not.toHaveBeenCalled();
   });
 });

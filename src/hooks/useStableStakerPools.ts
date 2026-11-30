@@ -6,7 +6,7 @@ import {
   useWriteContract,
   useWaitForTransactionReceipt,
 } from 'wagmi';
-import { parseUnits, maxUint256, erc20Abi, zeroAddress } from 'viem';
+import { parseUnits, erc20Abi, zeroAddress } from 'viem';
 import {
   stableStakerV2Abi,
   antimatterAbi,
@@ -158,7 +158,8 @@ export interface UseStableStakerPools {
   withdraw: (id: StablePoolId, amount: string) => Promise<void>;
   claim: (id: StablePoolId) => Promise<void>;
   annihilate: (id: StablePoolId) => Promise<void>;
-  approve: (id: StablePoolId) => Promise<void>;
+  /** Approves exactly `amount` (the stake about to be made), never an unlimited allowance. */
+  approve: (id: StablePoolId, amount: string) => Promise<void>;
   /**
    * What the accrual token is called on screen. The literal word
    * **"Antimatter"**, not the `AM` ticker the ERC20's `symbol()` returns: the
@@ -749,15 +750,26 @@ export function useStableStakerPools(isActive: boolean): UseStableStakerPools {
     return tokenAddress;
   };
 
-  const approveAction = async (id: StablePoolId): Promise<void> => {
+  const approveAction = async (id: StablePoolId, amount: string): Promise<void> => {
     const cfg = configById(id);
     const tokenAddress = ensureReady(cfg);
     if (!tokenAddress) return;
+    // Approve exactly the amount about to be staked, never an unlimited allowance.
+    let amountWei = 0n;
+    try {
+      amountWei = parseUnits(amount || '0', cfg.decimals);
+    } catch {
+      amountWei = 0n;
+    }
+    if (amountWei === 0n) {
+      addToast({ type: 'error', title: 'Enter an Amount', description: `Enter the ${cfg.symbol} amount to stake before approving.` });
+      return;
+    }
     try {
       setPendingAction({ id, action: 'approve' });
       setApproveCtx({ id });
       addToast({ type: 'info', title: 'Confirm in Wallet', description: `Please confirm the ${cfg.symbol} approval in your wallet.`, duration: 30000 });
-      const hash = await approve(tokenAddress, stableStaker!, maxUint256);
+      const hash = await approve(tokenAddress, stableStaker!, amountWei);
       setApproveHash(hash);
       addToast({ type: 'info', title: 'Transaction Submitted', description: 'Waiting for blockchain confirmation...', duration: 30000, action: { label: 'View on Etherscan', onClick: () => window.open(explorerUrl(hash), '_blank') } });
     } catch (error) {

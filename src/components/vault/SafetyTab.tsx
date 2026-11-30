@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { parseUnits, maxUint256 } from 'viem';
+import { parseUnits } from 'viem';
 import { pauserAbi } from '../../lib/pauserAbi';
 import { useContractAddresses } from '../../contexts/ContractAddressContext';
 import { useTokenBalance, useTokenAllowance, useTokenApproval } from '../../hooks/useContractInteractions';
@@ -95,11 +95,14 @@ export default function SafetyTab({ resetKey }: SafetyTabProps) {
       if (!addresses?.EYE || !addresses?.Pauser) {
         throw new Error('Contract addresses not loaded');
       }
-      // Approve unlimited amount
+      if (requiredEyeAmountWei === 0n) {
+        throw new Error('Required EYE amount not loaded');
+      }
+      // Approve exactly the EYE the pause burns, never an unlimited allowance.
       return approve(
         addresses.EYE as `0x${string}`,
         addresses.Pauser as `0x${string}`,
-        maxUint256
+        requiredEyeAmountWei
       );
     },
     {

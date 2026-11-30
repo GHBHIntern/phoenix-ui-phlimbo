@@ -179,7 +179,7 @@ export default function NFTListMintModal({ isOpen, onClose, nft, price, onMintSu
         : (nftPrimary.NFTMinter as `0x${string}`);
       const hash = useBatchFlow
         ? await approve(tokenAddress, spender, batchControls.requiredRaw)
-        : await approve(tokenAddress, spender);
+        : await approve(tokenAddress, spender, nft.priceRaw); // this mint's price only, never unlimited
       setApprovalTxHash(hash);
       addToast({ type: 'info', title: 'Transaction Submitted', description: 'Waiting for approval confirmation...' });
     } catch (error) {

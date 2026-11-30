@@ -123,7 +123,8 @@ export interface StakeAccordionRowProps {
   onStake: (amount: string) => void | Promise<void>;
   onWithdraw: (amount: string) => void | Promise<void>;
   onClaim: () => void | Promise<void>;
-  onApprove?: () => void | Promise<void>;
+  /** Receives the stake amount so the approval can be for exactly that much. */
+  onApprove?: (amount: string) => void | Promise<void>;
 }
 
 /**
@@ -466,7 +467,7 @@ export default function StakeAccordionRow({
 
   const handleStakeSubmit = async () => {
     if (needsApprove && onApprove) {
-      await onApprove();
+      await onApprove(stakeAmount);
       return;
     }
     if (!canStake) return;
